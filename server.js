@@ -1,32 +1,33 @@
+require("dotenv").config();
 const express = require("express");
-const dotenv = require("dotenv");
+const cors = require("cors");
 const connectDB = require("./config/db");
+const errorHandler = require("./middleware/errorHandler");
 
-dotenv.config();
+const roomRoutes = require("./routes/roomRoutes");
+const customerRoutes = require("./routes/customerRoutes");
+const bookingRoutes = require("./routes/bookingRoutes");
 
 const app = express();
+app.use(cors());
 app.use(express.json());
 
 app.get("/", (req, res) => {
-  res.status(200).send("Hotel Management System API - Module 1: Room Management");
+  res.json({ message: "Hotel Room Booking Management API is running" });
 });
 
-app.use("/api/rooms", require("./routes/roomRoutes"));
+app.use("/api/rooms", roomRoutes);
+app.use("/api/customers", customerRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "API route not found"
-  });
+  res.status(404).json({ message: "API route not found" });
 });
+
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-const startServer = async () => {
-  await connectDB();
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
-};
-
-startServer();
+connectDB().then(() => {
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+});

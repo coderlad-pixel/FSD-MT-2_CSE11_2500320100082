@@ -1,18 +1,13 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
+const controller = require("../controllers/roomController");
 
-const {
-  addRoom,
-  getAllRooms,
-  getRoomById,
-  updateRoom,
-  deleteRoom
-} = require("../controllers/roomController");
+router.route("/")
+  .post(controller.createRoom)
+  .get(controller.getRooms);
 
-router.post("/", addRoom);
-router.get("/", getAllRooms);
-router.get("/:id", getRoomById);
-router.put("/:id", updateRoom);
-router.delete("/:id", deleteRoom);
+router.route("/:id")
+  .get(controller.getRoom)
+  .put(controller.updateRoom)
+  .delete(controller.deleteRoom);
 
 module.exports = router;

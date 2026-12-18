@@ -1,66 +1,120 @@
-# Hotel Management System — Module 1: Room Management
+# Hotel Room Booking Management System
 
-REST API built with Node.js, Express.js, and MongoDB. This project includes only room management (CRUD).
+A REST API backend built with Node.js, Express.js, MongoDB and Mongoose.
 
-## Room fields
-- `roomNumber` — unique room number
-- `roomType` — `Single`, `Double`, `Deluxe`, or `Suite`
-- `price` — positive number
-- `capacity` — integer-like numeric capacity from 1 to 10
-- `status` — `Available`, `Occupied`, or `Maintenance`
-- `description` — optional description
-- `amenities` — array of strings, e.g. `["WiFi", "Air Conditioning", "TV"]`
-- `createdAt` — automatically generated creation date
-- `updatedAt` — automatically maintained update date
+## Features
+- CRUD operations for rooms and customers.
+- Room amenities stored as an array of strings.
+- Automatic `createdAt` and `updatedAt` timestamps for all records.
+- Create, view, update, cancel and delete bookings.
+- MongoDB references between bookings, rooms and customers.
+- Prevents overlapping bookings for the same room.
+- Calculates booking amount from room price and number of nights.
+- Validates dates, IDs, required fields and duplicate records.
+- Centralized error handling.
 
-Mongoose `timestamps: true` creates and manages `createdAt` and `updatedAt`. Do not send either timestamp when creating a room.
+## Requirements
+- Node.js (LTS)
+- MongoDB Community Server, or a MongoDB Atlas connection
+- Postman (recommended for API testing)
 
-## Setup
-1. Install Node.js and MongoDB, and make sure MongoDB is running.
-2. In this folder, run:
+## Installation
+
+1. Extract the project ZIP and open the folder in VS Code.
+2. Open the terminal in the project folder.
+3. Install dependencies:
+
    ```bash
    npm install
    ```
-3. Copy `.env.example` to `.env` and adjust `MONGO_URI` if needed.
-4. Start the server:
+
+4. Copy `.env.example` to `.env`.
+5. Set `MONGODB_URI` in `.env`. For local MongoDB:
+
+   ```env
+   PORT=5000
+   MONGODB_URI=mongodb://127.0.0.1:27017/hotel_booking
+   ```
+
+6. Start MongoDB if using a local installation.
+7. Start the API:
+
    ```bash
    npm run dev
    ```
+
    Or use `npm start`.
 
-The API runs at `http://localhost:5000`.
+8. Open `http://localhost:5000/`. You should see the API running message.
 
-## REST endpoints
+## API base URL
+`http://localhost:5000/api`
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/rooms` | Create a room |
-| GET | `/api/rooms` | List all rooms |
-| GET | `/api/rooms/:id` | Get one room |
-| PUT | `/api/rooms/:id` | Update a room |
-| DELETE | `/api/rooms/:id` | Delete a room |
+## Example requests
 
-## Example create-room request
-
-`POST http://localhost:5000/api/rooms`
-
-Set `Content-Type: application/json` and send:
+### Create a room
+POST `/api/rooms`
 
 ```json
 {
   "roomNumber": "101",
   "roomType": "Deluxe",
-  "price": 2500,
+  "pricePerNight": 2500,
   "capacity": 2,
-  "status": "Available",
-  "description": "Deluxe room with AC and WiFi",
-  "amenities": ["WiFi", "Air Conditioning", "Television", "Mini Bar"]
+  "amenities": ["Wi-Fi", "Air Conditioning", "Television", "Mini Fridge"]
 }
 ```
 
-The response includes `createdAt` and `updatedAt`, which MongoDB/Mongoose manages automatically.
+### Create a customer
+POST `/api/customers`
 
-For update, use `PUT /api/rooms/:id` and send the fields to change. The API prevents changing `createdAt` directly.
+```json
+{
+  "name": "Rahul Sharma",
+  "email": "rahul@example.com",
+  "phone": "9876543210",
+  "address": "Delhi, India"
+}
+```
 
-## Scope
-Only Module 1 — Room Management. Customer and booking modules are not included.
+### Create a booking
+POST `/api/bookings`
+
+Use the actual MongoDB `_id` values returned when you created the room and customer.
+
+```json
+{
+  "customer": "CUSTOMER_OBJECT_ID",
+  "room": "ROOM_OBJECT_ID",
+  "checkIn": "2027-01-10",
+  "checkOut": "2027-01-13"
+}
+```
+
+The API calculates the amount automatically. With a room price of 2500 per night and three nights, the total is 7500.
+
+## Booking overlap rule
+A booking conflicts with an existing active booking when:
+
+`existing.checkIn < requested.checkOut` AND `existing.checkOut > requested.checkIn`
+
+This allows one guest to check out on the same date another guest checks in.
+
+## Error responses
+- `400` – Invalid input, dates or MongoDB ID.
+- `404` – Room, customer, booking or route not found.
+- `409` – Duplicate room number/email, overlapping booking or blocked deletion.
+- `500` – Unexpected server error.
+
+## Notes
+- This is an educational administrator API. Authentication and role-based authorization are not included.
+- The overlap check is application-level validation. For a production hotel system with concurrent booking traffic, use an appropriate transaction/locking strategy to prevent two simultaneous requests from booking the same room.
+- `Completed` is available as a booking status in the schema; this starter API does not automatically mark bookings completed.
+
+
+## Room amenities and creation date
+Each room can store an `amenities` array, for example `["Wi-Fi", "Air Conditioning"]`.
+Mongoose's `{ timestamps: true }` option automatically adds `createdAt` and
+`updatedAt` to room documents (and to customer and booking documents). You do
+not need to set `createdAt` manually. `createdAt` records when the room document
+was first created; `updatedAt` changes when it is updated.
